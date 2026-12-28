@@ -27,6 +27,8 @@ const LiveInterview = ({ onComplete, onBack }: LiveInterviewProps) => {
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const [showViolationsPanel, setShowViolationsPanel] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const handleCompleteRef = useRef<() => void>(() => {});
+  const completionStartedRef = useRef(false);
 
   // Simplified monitoring states
   const [monitoringData, setMonitoringData] = useState<MonitoringData>({
@@ -354,7 +356,7 @@ const LiveInterview = ({ onComplete, onBack }: LiveInterviewProps) => {
       const timer = setInterval(() => {
         setTimeLeft(prev => {
           if (prev <= 1) {
-            handleComplete();
+            handleCompleteRef.current();
             return 0;
           }
           return prev - 1;
@@ -388,6 +390,9 @@ const LiveInterview = ({ onComplete, onBack }: LiveInterviewProps) => {
   };
 
   const handleComplete = () => {
+    if (completionStartedRef.current) return;
+    completionStartedRef.current = true;
+
     const { totalScore } = calculateScore();
     console.log('Interview completed with answers:', answers);
     setShowResults(true);
@@ -395,6 +400,9 @@ const LiveInterview = ({ onComplete, onBack }: LiveInterviewProps) => {
       onComplete(totalScore);
     }, 3000);
   };
+
+  // Keep the timer callback connected to the latest answers and completion logic.
+  handleCompleteRef.current = handleComplete;
 
   const handleBackClick = () => {
     if (isStarted && Object.keys(answers).length > 0) {
